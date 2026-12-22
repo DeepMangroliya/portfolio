@@ -67,13 +67,17 @@ code, .mono { font-family: var(--mono); font-feature-settings: 'tnum', 'zero'; }
 .prose p, .prose li { color: color-mix(in oklab, var(--ink) 88%, var(--bg)); }
 
 /* ---------- Text link with arrow ---------- */
-.arrow-link { display: inline-flex; align-items: center; gap: 0.45em; font-weight: 550; text-decoration: none; padding-block: 0.4rem; }
+.arrow-link { display: inline-flex; align-items: center; gap: 0.45em; font-weight: 550; text-decoration: none; padding-block: 0.4rem; position: relative; }
 .arrow-link span[aria-hidden] { transition: transform 0.25s var(--ease); }
 .arrow-link:hover span[aria-hidden] { transform: translateX(4px); color: var(--accent); }
+/* An accent line draws in under the label, left to right. */
+.arrow-link::after { content: ''; position: absolute; left: 0; right: 1.3em; bottom: 0.2rem; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease); }
+.arrow-link:hover::after { transform: scaleX(1); }
 
-.button { display: inline-flex; align-items: center; gap: 0.5em; min-height: 2.75rem; padding: 0 1.15rem; border: 1px solid var(--rule-strong); border-radius: 999px; font-weight: 550; text-decoration: none; transition: background 0.2s, color 0.2s; }
+.button { display: inline-flex; align-items: center; gap: 0.5em; min-height: 2.75rem; padding: 0 1.15rem; border: 1px solid var(--rule-strong); border-radius: 999px; font-weight: 550; text-decoration: none; transition: background 0.2s, color 0.2s, transform 0.25s var(--ease); }
 .button.primary { background: var(--ink); color: var(--bg); }
-.button:hover { background: var(--ink); color: var(--bg); }
+.button:hover { background: var(--ink); color: var(--bg); transform: translateY(-2px); }
+.button:active { transform: translateY(0); }
 .button.primary:hover { background: transparent; color: var(--ink); }
 
 /* ---------- Tags ---------- */
