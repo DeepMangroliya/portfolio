@@ -56,4 +56,4 @@ class AskSettings(BaseSettings):
     owner: OwnerCfg = OwnerCfg()
     model: ModelCfg = ModelCfg()
     retrieval: RetrievalCfg = RetrievalCfg()
-    cors_origins: list[str] = ["https://deepmangroliya.pages.dev"]  # local: ["http://localhost:4321"]
+    cors_origins: list[str] = ["https://deepmangroliya.com"]  # local: ["http://localhost:4321"]

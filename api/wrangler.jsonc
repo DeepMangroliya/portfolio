@@ -9,7 +9,7 @@
   "ai": { "binding": "AI" },
   "vars": {
     "ASK_MODEL__NAME": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    // The site's address once it is live; add your custom domain here too.
-    "ASK_CORS_ORIGINS": "[\"https://deepmangroliya.pages.dev\"]"
+    // Every address the site is served from; the browser blocks the Ask panel on any other.
+    "ASK_CORS_ORIGINS": "[\"https://deepmangroliya.com\", \"https://www.deepmangroliya.com\", \"https://deepmangroliya.pages.dev\"]"
   }
 }

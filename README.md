@@ -58,14 +58,14 @@ Deploys run only from GitHub Actions ([`.github/workflows/ci-pipeline.yml`](.git
 
 | Piece | Where it runs |
 |---|---|
-| Site | Cloudflare Pages, `deepmangroliya` project, https://deepmangroliya.pages.dev |
+| Site | Cloudflare Pages, `deepmangroliya` project, https://deepmangroliya.com (also https://deepmangroliya.pages.dev) |
 | Ask API | Cloudflare Python Worker `deep-portfolio-ask`, using the Workers AI binding (no model API key) |
 | Docker image | `ghcr.io/deepmangroliya/deep-portfolio-ask`: the same API under uvicorn, for any container host |
 
 One-time setup, in the GitHub repository's settings:
 
 - **Secret** `CLOUDFLARE_API_TOKEN`: a Cloudflare token with *Workers Scripts: Edit* and *Cloudflare Pages: Edit*.
-- **Variables** (optional, for a custom domain): `SITE_URL`, `ASK_API_URL`. Add the new site address to `ASK_CORS_ORIGINS` in `api/wrangler.jsonc`.
+- **Variables** (optional, to change the domain): `SITE_URL`, `ASK_API_URL`. Add the new site address to `ASK_CORS_ORIGINS` in `api/wrangler.jsonc`.
 
 Run the image anywhere (it needs an OpenAI-compatible model server):
 
