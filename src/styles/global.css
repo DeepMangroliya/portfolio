@@ -1,6 +1,6 @@
 /* ---------- Tokens ---------- */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --bg: light-dark(#f4f2ee, #131211);
   --panel: light-dark(#fbfaf8, #1b1a18);
   --ink: light-dark(#161514, #edebe6);
@@ -19,8 +19,6 @@
   --max: 1200px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-:root[data-theme='light'] { color-scheme: light; }
-:root[data-theme='dark'] { color-scheme: dark; }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
