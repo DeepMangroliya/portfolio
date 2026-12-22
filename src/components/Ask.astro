@@ -192,7 +192,9 @@ const corpus = buildCorpus();
     background: var(--panel); border: 1px solid var(--rule-strong); border-radius: 14px;
     display: grid; gap: 1rem; padding: clamp(1rem, 0.8rem + 1vw, 1.5rem); min-width: 0;
     box-shadow: 0 24px 48px -32px light-dark(rgb(22 21 20 / 0.35), transparent);
+    transition: border-color 0.3s;
   }
+  .ask:focus-within { border-color: var(--accent); }
   .head { display: grid; gap: 0.2rem; }
   .head h2 { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.015em; }
   .head p { font-size: 0.875rem; }
@@ -207,17 +209,17 @@ const corpus = buildCorpus();
   input::-webkit-search-cancel-button { display: none; }
   .q button {
     border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: 600 0.9375rem var(--sans);
-    padding: 0 1.25rem; cursor: pointer; min-height: 2.9rem; transition: opacity 0.2s;
+    padding: 0 1.25rem; cursor: pointer; min-height: 2.9rem; transition: opacity 0.2s, transform 0.25s var(--ease);
   }
-  .q button:hover { opacity: 0.85; }
+  .q button:hover { opacity: 0.9; transform: translateY(-2px); }
   .q button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
   .chip {
     border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px;
-    padding: 0.3rem 0.8rem; font: 0.8125rem var(--sans); cursor: pointer; min-height: 2.1rem; transition: border-color 0.2s;
+    padding: 0.3rem 0.8rem; font: 0.8125rem var(--sans); cursor: pointer; min-height: 2.1rem; transition: border-color 0.2s, background 0.2s, transform 0.25s var(--ease);
   }
-  .chip:hover { border-color: var(--accent); }
+  .chip:hover { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 10%, transparent); transform: translateY(-2px); }
   .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
   .out { display: grid; gap: 0.9rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
