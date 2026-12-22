@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "deep-portfolio-ask",
+  "account_id": "b3e416145e031a81f14f00eb5709ef13",
+  "main": "src/worker.py",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["python_workers"],
+  // Workers AI, called directly from the Worker: no API token needed.
+  "ai": { "binding": "AI" },
+  "vars": {
+    "ASK_MODEL__NAME": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    // The site's address once it is live; add your custom domain here too.
+    "ASK_CORS_ORIGINS": "[\"https://deepmangroliya.pages.dev\"]"
+  }
+}
