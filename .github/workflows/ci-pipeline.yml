@@ -18,7 +18,7 @@ concurrency:
 env:
   CLOUDFLARE_ACCOUNT_ID: b3e416145e031a81f14f00eb5709ef13
   # Repository variables override these once a custom domain is live.
-  SITE_URL: ${{ vars.SITE_URL || 'https://deepmangroliya.pages.dev' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://deepmangroliya.com' }}
   PUBLIC_ASK_API_URL: ${{ vars.ASK_API_URL || 'https://deep-portfolio-ask.mangroliyadeep.workers.dev' }}
 
 jobs:

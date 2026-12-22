@@ -1,9 +1,9 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-// Set SITE_URL when deploying to a custom domain.
+// SITE_URL overrides the canonical address used in links, the sitemap and social previews.
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://deepmangroliya.pages.dev',
+  site: process.env.SITE_URL ?? 'https://deepmangroliya.com',
   trailingSlash: 'ignore',
   integrations: [sitemap()],
   build: { inlineStylesheets: 'always' },
