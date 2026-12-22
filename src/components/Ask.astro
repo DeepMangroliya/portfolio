@@ -1,0 +1,255 @@
+---
+// The hero's Ask panel: a question box, suggestions, a streamed answer with citations,
+// and the answer's steps behind a toggle. Answers stream from the Ask API (PUBLIC_ASK_API_URL);
+// if it is unset or unreachable, src/lib/ask.ts answers from the copy of the site embedded below.
+import { buildCorpus } from '../lib/corpus';
+import { site } from '../data/site';
+
+const suggestions = [
+  { label: 'Current role', q: 'What do you do at Charger Logistics?' },
+  { label: 'Results', q: 'What results have you delivered?' },
+  { label: 'AI agents', q: 'How do you build AI agents?' },
+  { label: 'What colleagues say', q: 'What do colleagues say about you?' },
+];
+const corpus = buildCorpus();
+---
+<section class="ask" id="ask" aria-labelledby="ask-title" data-email={site.email} data-api={import.meta.env.PUBLIC_ASK_API_URL ?? ''}>
+  <header class="head">
+    <h2 id="ask-title">Ask about my work</h2>
+    <p class="muted">Answers come only from this site, with sources.</p>
+  </header>
+
+  <form class="q" role="search" aria-label="Ask about my work">
+    <label class="sr-only" for="ask-input">Your question</label>
+    <input id="ask-input" name="q" type="search" autocomplete="off" enterkeyhint="send" maxlength="160"
+      placeholder="Ask a question…" />
+    <button type="submit">Ask</button>
+  </form>
+
+  <ul class="chips" role="list" aria-label="Suggested questions">
+    {suggestions.map((s) => <li><button type="button" class="chip" data-q={s.q} title={s.q}>{s.label}</button></li>)}
+  </ul>
+
+  <div class="out" aria-live="polite">
+    <div class="answer">
+      <p class="welcome">Hi, I’m the assistant for Deep’s portfolio. Ask about his work, results, projects or what colleagues say. I answer only from this site and show my sources.</p>
+    </div>
+    <div class="sources" hidden>
+      <p class="label">Sources</p>
+      <ol class="cites" role="list"></ol>
+    </div>
+    <details class="how" hidden>
+      <summary>How this was answered</summary>
+      <ol class="steps mono" role="list"></ol>
+    </details>
+  </div>
+
+  <script type="application/json" id="ask-corpus" set:html={JSON.stringify(corpus).replace(/</g, '\\u003c')} />
+</section>
+
+<script>
+  import { buildIndex, ask } from '../lib/ask';
+  import type { Passage } from '../lib/corpus';
+
+  interface Cite { number: number; source: string; href: string }
+
+  const root = document.getElementById('ask');
+  if (root) {
+    const corpus = JSON.parse(document.getElementById('ask-corpus')!.textContent || '[]') as Passage[];
+    const index = buildIndex(corpus);
+    const email = root.dataset.email ?? '';
+    const api = root.dataset.api ?? '';
+    const form = root.querySelector('form')!;
+    const input = root.querySelector('input')!;
+    const answer = root.querySelector<HTMLElement>('.answer')!;
+    const sources = root.querySelector<HTMLElement>('.sources')!;
+    const cites = root.querySelector('.cites')!;
+    const how = root.querySelector<HTMLDetailsElement>('.how')!;
+    const steps = root.querySelector('.steps')!;
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('.chip')];
+    let current: AbortController | undefined;
+
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+
+    // Answer text with [n] markers turned into links; markers pointing at no source are dropped.
+    function showText(text: string, list: Cite[], muted = false) {
+      const p = el('p', muted ? 'reply' : '');
+      for (const part of text.split(/(\[\d{1,2}\])/)) {
+        const n = Number(part.match(/^\[(\d{1,2})\]$/)?.[1] ?? 0);
+        if (!n) { p.append(part); continue; }
+        const c = list[n - 1];
+        if (!c) continue;
+        const sup = el('sup');
+        const link = el('a', '', String(n));
+        link.href = c.href;
+        link.setAttribute('aria-label', `Source ${n}: ${c.source}`);
+        sup.append(link);
+        p.append(sup);
+      }
+      answer.replaceChildren(p);
+    }
+
+    function showSources(list: Cite[]) {
+      cites.replaceChildren(...list.map((c) => {
+        const li = el('li');
+        const link = el('a', '', c.source.replace(/ › /g, ' · '));
+        link.href = c.href;
+        li.append(el('span', 'n mono', String(c.number)), link);
+        return li;
+      }));
+      sources.hidden = !list.length;
+    }
+
+    function showSteps(rows: [string, string][]) {
+      steps.replaceChildren(...rows.map(([name, detail]) => {
+        const li = el('li');
+        li.append(el('span', 'sn', name), el('span', 'sd', detail));
+        return li;
+      }));
+      how.hidden = false;
+    }
+
+    const MODE: Record<string, string> = {
+      model: 'written by an open-source model from the sources',
+      quoted: 'model unavailable, so the sources are quoted',
+      direct: 'answered without searching',
+    };
+
+    // Streams from the Ask API; resolves false if nothing arrived, so the caller can answer locally.
+    async function fromApi(q: string, signal: AbortSignal): Promise<boolean> {
+      const res = await fetch(`${api}/api/ask`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q }), signal,
+      });
+      if (!res.ok || !res.body) return false;
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '', text = '', list: Cite[] = [], got = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        let end;
+        while ((end = buffer.indexOf('\n\n')) >= 0) {
+          const frame = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          const name = frame.match(/^event: (\w+)/m)?.[1];
+          const data = frame.match(/^data: (.*)$/m)?.[1];
+          if (!name || !data) continue;
+          const d = JSON.parse(data);
+          got = true;
+          if (name === 'sources') { list = d.citations; showSources(list); }
+          else if (name === 'delta') { text += d.text; showText(text, list, !list.length); }
+          else if (name === 'done') showSteps([['search', `${list.length} source${list.length === 1 ? '' : 's'} found`], ['answer', MODE[d.mode] ?? d.mode], ['time', `${d.elapsed_ms} ms`]]);
+          else if (name === 'error') showText(text || `Something went wrong. You can email ${email}.`, list, true);
+        }
+      }
+      return got;
+    }
+
+    // Offline answer from the page's own copy of the site, revealed word by word like the live one.
+    async function fromPage(q: string, signal: AbortSignal) {
+      const a = ask(index, q, email);
+      const list: Cite[] = a.citations.map((c) => ({ number: c.n, source: c.source, href: c.href }));
+      const full = a.quotes.length ? a.quotes.map((x) => `${x.text} [${x.n}]`).join(' ') : (a.reply ?? a.refusal ?? '');
+      showSources(list);
+      let text = '';
+      for (const word of full.split(/(?<= )/)) {
+        if (signal.aborted) return;
+        text += word;
+        showText(text, list, !list.length);
+        await new Promise((r) => setTimeout(r, 18));
+      }
+      showSteps([['search', `${list.length} source${list.length === 1 ? '' : 's'} found`], ['answer', list.length ? 'quoted from the sources on this page' : MODE.direct]]);
+    }
+
+    async function run(q: string) {
+      current?.abort();
+      const ctrl = (current = new AbortController());
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.q === q)));
+      sources.hidden = true;
+      how.hidden = true;
+      answer.replaceChildren(el('p', 'reply thinking', 'Thinking…'));
+      root!.setAttribute('aria-busy', 'true');
+      try {
+        const live = api ? await fromApi(q, ctrl.signal).catch(() => false) : false;
+        if (!live && !ctrl.signal.aborted) await fromPage(q, ctrl.signal);
+      } finally {
+        if (current === ctrl) root!.removeAttribute('aria-busy');
+      }
+    }
+
+    form.addEventListener('submit', (e) => { e.preventDefault(); if (input.value.trim()) run(input.value.trim()); });
+    chips.forEach((c) => c.addEventListener('click', () => { input.value = c.dataset.q!; run(c.dataset.q!); }));
+  }
+</script>
+
+<style>
+  .ask {
+    background: var(--panel); border: 1px solid var(--rule-strong); border-radius: 14px;
+    display: grid; gap: 1rem; padding: clamp(1rem, 0.8rem + 1vw, 1.5rem); min-width: 0;
+    box-shadow: 0 24px 48px -32px light-dark(rgb(22 21 20 / 0.35), transparent);
+  }
+  .head { display: grid; gap: 0.2rem; }
+  .head h2 { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.015em; }
+  .head p { font-size: 0.875rem; }
+
+  .q { display: flex; gap: 0.5rem; }
+  input {
+    flex: 1; min-width: 0; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--bg); color: var(--ink);
+    font: 500 1rem/1.4 var(--sans); padding: 0.7rem 1.1rem; min-height: 2.9rem; transition: border-color 0.2s;
+  }
+  input::placeholder { color: var(--muted); }
+  input:focus { outline: none; border-color: var(--accent); }
+  input::-webkit-search-cancel-button { display: none; }
+  .q button {
+    border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); font: 600 0.9375rem var(--sans);
+    padding: 0 1.25rem; cursor: pointer; min-height: 2.9rem; transition: opacity 0.2s;
+  }
+  .q button:hover { opacity: 0.85; }
+  .q button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+  .chip {
+    border: 1px solid var(--rule); background: transparent; color: var(--ink); border-radius: 999px;
+    padding: 0.3rem 0.8rem; font: 0.8125rem var(--sans); cursor: pointer; min-height: 2.1rem; transition: border-color 0.2s;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .out { display: grid; gap: 0.9rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .answer { font-size: 0.97rem; line-height: 1.6; min-height: 3.2rem; }
+  .answer :global(sup a) {
+    font: 600 0.65rem var(--mono); color: var(--accent); text-decoration: none; margin-left: 2px;
+    border: 1px solid currentColor; border-radius: 999px; padding: 0 0.3rem;
+  }
+  .welcome, .answer :global(.refusal), .answer :global(.reply) { color: var(--muted); }
+  .answer :global(.thinking) { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+  .ask[aria-busy='true'] .answer :global(p:not(.thinking))::after { content: '▍'; color: var(--accent); margin-left: 1px; }
+  .answer:global(.in) { animation: fade 0.3s var(--ease); }
+  @keyframes fade { from { opacity: 0; transform: translateY(3px); } }
+
+  .sources { display: grid; gap: 0.35rem; }
+  .sources[hidden], .how[hidden] { display: none; }
+  .label { font-size: 0.75rem; color: var(--muted); }
+  .cites { margin: 0; display: grid; gap: 0.25rem; font-size: 0.8125rem; }
+  .cites :global(li) { display: flex; gap: 0.5rem; align-items: baseline; }
+  .cites :global(.n) { color: var(--accent); font-size: 0.7rem; }
+  .cites :global(a) { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .cites :global(a:hover) { border-color: var(--accent); }
+
+  .how summary { cursor: pointer; font-size: 0.8125rem; color: var(--muted); width: fit-content; list-style: none; }
+  .how summary::-webkit-details-marker { display: none; }
+  .how summary::before { content: '+ '; color: var(--accent); font-family: var(--mono); }
+  .how[open] summary::before { content: '− '; }
+  .how summary:hover { color: var(--ink); }
+  .steps { margin: 0.6rem 0 0; display: grid; gap: 0.2rem; font-size: 0.75rem; }
+  .steps :global(li) { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); }
+  .steps :global(.sd) { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) { .answer:global(.in) { animation: none; } }
+</style>

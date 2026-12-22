@@ -1,0 +1,23 @@
+---
+// Ruled ledger of figures, the "spec sheet" signature.
+import type { Metric } from '../data/experience';
+interface Props { items: Metric[]; size?: 'lg' | 'md' }
+const { items, size = 'lg' } = Astro.props;
+---
+<dl class:list={['ledger', size]} style={`--n:${items.length}`}>
+  {items.map((m) => (
+    <div>
+      <dt>{m.label}</dt>
+      <dd class="mono">{m.value}</dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); border-top: 1px solid var(--rule-strong); }
+  .ledger > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.5rem; padding: 1.1rem 1.25rem 1.25rem 0; border-bottom: 1px solid var(--rule); }
+  dd { margin: 0; font-weight: 450; letter-spacing: -0.04em; line-height: 1; font-size: clamp(2.25rem, 1.7rem + 2.2vw, 3.5rem); }
+  .md { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); }
+  .md dd { font-size: clamp(1.75rem, 1.5rem + 1vw, 2.4rem); }
+  dt { color: var(--muted); font-size: 0.875rem; line-height: 1.4; max-width: 22ch; }
+</style>

@@ -1,0 +1,61 @@
+---
+// Editorial index of projects: a ruled list, not a card grid.
+import { projects as all } from '../data/projects';
+interface Props { limit?: number; compact?: boolean }
+const { compact } = Astro.props;
+const projects = Astro.props.limit ? all.slice(0, Astro.props.limit) : all;
+---
+<ol role="list" class="plist">
+  {projects.map((p, i) => (
+    <li>
+      <a href={`/projects/${p.slug}/`} class="row">
+        <span class="idx mono">{String(i + 1).padStart(2, '0')}</span>
+        <span class="main">
+          <span class="title"><strong>{p.name}</strong><span class="kicker">{p.kicker}</span>{p.status && <span class="status">{p.status}</span>}</span>
+          {!compact && <span class="sum">{p.summary}</span>}
+        </span>
+        <span class="metric">
+          <span class="v mono">{p.headline.value}</span>
+          <span class="l">{p.headline.label}</span>
+        </span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .plist { margin: 0; border-top: 1px solid var(--rule-strong); }
+  li { border-bottom: 1px solid var(--rule); }
+  .row {
+    display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: 0.5rem 1.5rem; align-items: start;
+    padding-block: 1.6rem; text-decoration: none; position: relative;
+  }
+  .idx { color: var(--muted); font-size: 0.8125rem; padding-top: 0.35rem; }
+  .main { display: grid; gap: 0.45rem; }
+  .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.85rem; }
+  strong { font-size: var(--step-h3); font-weight: 650; letter-spacing: -0.02em; }
+  .kicker { color: var(--muted); font-size: 0.9375rem; }
+  .status { white-space: nowrap; font-size: 0.75rem; padding: 0.1rem 0.5rem; border: 1px solid var(--rule); border-radius: 999px; color: var(--muted); }
+  .sum { max-width: 56ch; color: color-mix(in oklab, var(--ink) 85%, var(--bg)); }
+  .metric { display: grid; justify-items: end; text-align: right; padding-top: 0.2rem; }
+  .v { font-size: 1.5rem; letter-spacing: -0.04em; line-height: 1; }
+  .l { font-size: 0.8125rem; color: var(--muted); max-width: 14ch; margin-top: 0.3rem; }
+  .go { display: none; }
+  .row::before {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--rule-strong);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.45s var(--ease);
+  }
+  .row:hover::before, .row:focus-visible::before { transform: scaleX(1); }
+  .row:hover strong { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  @media (min-width: 760px) {
+    .row { grid-template-columns: 3rem minmax(0, 1fr) 9rem 1.5rem; }
+    .go { display: block; padding-top: 0.3rem; transition: transform 0.25s var(--ease), color 0.2s; }
+    .row:hover .go { transform: translateX(4px); color: var(--accent); }
+  }
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 2rem minmax(0, 1fr); }
+    .metric { grid-column: 2; justify-items: start; text-align: left; padding-top: 0.4rem; }
+    .l { max-width: none; }
+  }
+</style>

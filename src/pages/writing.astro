@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { posts } from '../data/writing';
+---
+<Base title="Writing" description="Engineering notes and write-ups by Deep Mangroliya.">
+  <header class="wrap page-head">
+    <h1>Writing</h1>
+    <p class="lede">Engineering notes: what I built, what broke and what I learned.</p>
+  </header>
+  <div class="wrap body">
+    <ol role="list" class="posts">
+      {posts.map((p) => (
+        <li>
+          <a href={p.href} rel="noopener" target="_blank">
+            <strong>{p.title} <span aria-hidden="true">↗</span></strong>
+            <span class="muted">{p.summary}</span>
+            <span class="venue mono">{p.venue}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </div>
+</Base>
+
+<style>
+  .page-head { display: grid; gap: 1.25rem; padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(2rem, 1.5rem + 2vw, 3rem); }
+  h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.045em; }
+  .body { padding-bottom: clamp(3rem, 2rem + 4vw, 6rem); }
+  .posts { margin: 0; border-top: 1px solid var(--rule-strong); }
+  li { border-bottom: 1px solid var(--rule); }
+  a { display: grid; gap: 0.35rem; padding-block: 1.4rem; text-decoration: none; }
+  strong { font-size: var(--step-h3); letter-spacing: -0.02em; }
+  a:hover strong span { color: var(--accent); }
+  .venue { font-size: 0.8125rem; color: var(--muted); }
+</style>

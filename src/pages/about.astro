@@ -1,0 +1,154 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Section from '../components/Section.astro';
+import { education } from '../data/site';
+import { portrait, journey, focus, teaching, community, certifications } from '../data/about';
+import { principles } from '../data/principles';
+import { photo } from '../lib/photos';
+
+const portraitImg = portrait && photo(portrait.file);
+const teachingResolved = teaching.map((t) => ({
+  ...t,
+  shots: (t.photos ?? []).flatMap((p) => {
+    const img = photo(p.file);
+    return img ? [{ ...p, img }] : [];
+  }),
+}));
+---
+<Base title="About" description="About Deep Mangroliya: AI engineer at Charger Logistics, University of Guelph Computer Engineering (AI) graduate.">
+  <header class="wrap page-head">
+    {portraitImg && (
+      <Image class="portrait" src={portraitImg} alt={portrait!.alt} widths={[240, 360, 460]} sizes="(min-width: 760px) 220px, 160px" loading="eager" />
+    )}
+    <div class="head-text">
+      <h1>About</h1>
+      <p class="lede">I’m an AI engineer in Toronto. I focus on the less visible parts of AI, because that is where systems succeed or fail.</p>
+    </div>
+  </header>
+
+  <Section label="Journey" id="journey">
+    <div class="prose">{journey.map((p) => <p>{p}</p>)}</div>
+  </Section>
+
+  <Section label="How I work" id="approach">
+    <ul role="list" class="principles">
+      {principles.map((p) => (
+        <li><details><summary>{p.title}</summary><p class="muted">{p.body}</p></details></li>
+      ))}
+    </ul>
+    <dl class="facts" id="focus">
+      {focus.map((f) => <div><dt>{f.area}</dt><dd class="muted">{f.detail}</dd></div>)}
+    </dl>
+  </Section>
+
+  <Section label="Education" id="education">
+    <dl class="facts">
+      <div><dt>{education.school}</dt><dd>{education.degree}<br /><span class="muted">{education.year} · {education.gpa}</span></dd></div>
+    </dl>
+  </Section>
+
+  <Section label="Certifications" id="certifications">
+    <ul role="list" class="certs">
+      {certifications.map((c) => (
+        <li>
+          <span class="c-name">{c.name}</span>
+          {c.verifyUrl && <a class="mono verify" href={c.verifyUrl} rel="noopener" target="_blank">Verify on Credly ↗</a>}
+          <span class="muted c-meta">{c.code} · {c.issuer}</span>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section label="Community" id="community">
+    <ul role="list" class="certs">
+      {community.map((c) => (
+        <li>
+          <span class="c-name">{c.title}</span>
+          <a class="mono verify" href={c.href} rel="noopener" target="_blank">My notes ↗</a>
+          <span class="muted c-meta">{c.when} · {c.detail}</span>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section label="Teaching" id="teaching">
+    <div class="teaching">
+      {teachingResolved.map((t) => (
+        <article class="t">
+          <header class="t-head">
+            <p class="when mono">{t.when}</p>
+            <h3>{t.title}</h3>
+            <p class="muted">{t.detail}</p>
+            {t.link && <a class="arrow-link" href={t.link.href} rel="noopener" target="_blank">{t.link.label} <span aria-hidden="true">↗</span></a>}
+          </header>
+          {t.shots.length > 0 && (
+            <ul role="list" class="film" aria-label={`Photos: ${t.title}`}>
+              {t.shots.map((s) => (
+                <li>
+                  <figure>
+                    {t.link ? (
+                      <a href={t.link.href} rel="noopener" target="_blank" class="frame" aria-label={`${s.caption}. Watch on YouTube`}>
+                        <Image src={s.img} alt={s.alt} widths={[400, 640, 1000]} sizes="(min-width: 900px) 30vw, 80vw" />
+                      </a>
+                    ) : (
+                      <span class="frame"><Image src={s.img} alt={s.alt} widths={[400, 640, 1000]} sizes="(min-width: 900px) 30vw, 80vw" /></span>
+                    )}
+                    <figcaption>{s.caption}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      ))}
+    </div>
+  </Section>
+
+</Base>
+
+<style>
+  .page-head { display: grid; gap: 1.5rem 2.5rem; align-items: end; padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(2.5rem, 2rem + 2vw, 4rem); }
+  @media (min-width: 760px) { .page-head { grid-template-columns: auto minmax(0, 1fr); } }
+  .portrait { width: clamp(160px, 12vw + 80px, 220px); height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+  .head-text { display: grid; gap: 1.25rem; }
+  h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.045em; }
+  .lede { max-width: 44ch; }
+
+  .teaching { display: grid; gap: 2.5rem; }
+  .t { display: grid; gap: 1.25rem; border-top: 1px solid var(--rule-strong); padding-top: 1.1rem; }
+  .t-head { display: grid; gap: 0.4rem; max-width: 64ch; }
+  .t h3 { font-size: var(--step-h3); }
+  .when { font-size: 0.8125rem; color: var(--muted); }
+  .film {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(16rem, 1fr); gap: 1rem; margin: 0;
+    overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem;
+  }
+  .film li { scroll-snap-align: start; }
+  figure { margin: 0; display: grid; gap: 0.5rem; }
+  .frame { display: block; overflow: hidden; border: 1px solid var(--rule); background: var(--panel); }
+  .frame :global(img) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.5s var(--ease); }
+  a.frame:hover :global(img) { transform: scale(1.03); }
+  figcaption { font-size: 0.875rem; color: var(--muted); }
+
+  .certs { margin: 0; border-top: 1px solid var(--rule-strong); }
+  .certs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 1.5rem; padding-block: 1rem; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .c-name { font-weight: 600; }
+  .verify { font-size: 0.8125rem; white-space: nowrap; }
+  .c-meta { grid-column: 1 / -1; font-size: 0.875rem; }
+
+  .facts { margin: 0; border-top: 1px solid var(--rule-strong); }
+  .facts div { display: grid; gap: 0.35rem 2rem; padding-block: 1.15rem; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 760px) { .facts div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); } }
+  dt { font-weight: 600; }
+  dd { margin: 0; max-width: 60ch; }
+
+  .principles { margin: 0 0 2.5rem; display: grid; gap: 0.5rem; }
+  @media (min-width: 700px) { .principles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 2rem; } }
+  .principles details { border-top: 1px solid var(--rule-strong); padding-block: 0.9rem; }
+  .principles summary { cursor: pointer; font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.01em; list-style: none; }
+  .principles summary::-webkit-details-marker { display: none; }
+  .principles summary::after { content: '+'; float: right; color: var(--accent); font-family: var(--mono); }
+  .principles details[open] summary::after { content: '−'; }
+  .principles details p { margin-top: 0.5rem; max-width: 46ch; }
+</style>

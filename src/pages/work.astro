@@ -1,0 +1,107 @@
+---
+import Base from '../layouts/Base.astro';
+import Ledger from '../components/Ledger.astro';
+import { roles } from '../data/experience';
+import { slug } from '../lib/corpus';
+import { education } from '../data/site';
+import { certifications } from '../data/about';
+---
+<Base title="Work" description="Experience building production AI: enterprise NL2SQL, agentic infrastructure, voice AI and ML systems.">
+  <header class="wrap page-head">
+    <h1>Work</h1>
+    <p class="lede">Four years of getting data and AI systems to work in production.</p>
+  </header>
+
+  {roles.map((r, ri) => (
+    <section class="section" id={slug(r.company)} aria-labelledby={`role-${ri}`}>
+      <div class="wrap section-grid">
+        <div class="section-label role-meta">
+          <p class="when mono">{r.start} – {r.end}</p>
+          {r.current && <p class="cur"><span class="dot" aria-hidden="true"></span>Current</p>}
+        </div>
+        <div class="role">
+          <header>
+            <h2 id={`role-${ri}`}>{r.company}</h2>
+            <p class="title">{r.role}</p>
+            <p class="sum">{r.summary}</p>
+          </header>
+
+          {r.workstreams?.map((w) => (
+            <article class="ws" id={w.id} aria-labelledby={`${w.id}-h`}>
+              <h3 id={`${w.id}-h`}>{w.title}</h3>
+              <p class="ws-sum">{w.summary}</p>
+              {w.metrics && <Ledger items={w.metrics} size="md" />}
+              {r.current && w.built.length > 0 && (
+                <ul class="built">
+                  {w.built.slice(0, r.current ? 2 : 0).map((b) => <li>{b}</li>)}
+                </ul>
+              )}
+              {w.built.length > (r.current ? 2 : 0) && (
+                <details class="more">
+                  <summary>More detail</summary>
+                  <ul class="built">{w.built.slice(r.current ? 2 : 0).map((b) => <li>{b}</li>)}</ul>
+                </details>
+              )}
+              {w.stack && <ul class="tags" aria-label="Technologies">{w.stack.map((s) => <li>{s}</li>)}</ul>}
+            </article>
+          ))}
+
+          {r.highlights && (
+            <>
+              <ul class="built">
+                <li>{r.highlights[0]}</li>
+              </ul>
+              {r.highlights.length > 1 && (
+                <details class="more">
+                  <summary>More detail</summary>
+                  <ul class="built">{r.highlights.slice(1).map((h) => <li>{h}</li>)}</ul>
+                </details>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="section" aria-labelledby="edu">
+    <div class="wrap section-grid">
+      <p class="section-label when mono">{education.year}</p>
+      <div class="role">
+        <header>
+          <h2 id="edu">{education.school}</h2>
+          <p class="title">{education.degree} · {education.gpa}</p>
+        </header>
+        <h3 class="certs-h">Certifications</h3>
+        <ul class="built">{certifications.map((c) => <li>{c.name} ({c.code}){c.verifyUrl && <> · <a href={c.verifyUrl} rel="noopener" target="_blank">verify</a></>}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head { display: grid; gap: 1.25rem; padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(2.5rem, 2rem + 2vw, 4rem); }
+  h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.045em; }
+  .role-meta { display: grid; gap: 0.4rem; }
+  .when { font-size: 0.8125rem; }
+  .cur { font-size: 0.875rem; color: var(--ink); }
+  .dot { display: inline-block; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--accent); margin-right: 0.5rem; vertical-align: 0.1em; }
+  .role { display: grid; gap: 2.5rem; }
+  .role > header { display: grid; gap: 0.4rem; }
+  h2 { font-size: var(--step-h2); }
+  .title { font-weight: 550; }
+  .sum { color: var(--muted); max-width: 60ch; margin-top: 0.4rem; }
+  .ws { display: grid; gap: 1.1rem; padding-top: 2rem; border-top: 1px solid var(--rule); scroll-margin-top: 5rem; }
+  .ws h3 { font-size: var(--step-h3); }
+  .ws-sum { max-width: 60ch; font-size: 1.0625rem; }
+  .built { display: grid; gap: 0.6rem; padding-left: 1.1rem; max-width: 64ch; }
+  .built li { padding-left: 0.3rem; color: color-mix(in oklab, var(--ink) 86%, var(--bg)); }
+  .built li::marker { content: '—'; color: var(--muted); }
+  .certs-h { font-size: 1rem; }
+  .more summary { cursor: pointer; font-size: 0.9375rem; font-weight: 550; width: fit-content; list-style: none; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::before { content: '+'; display: inline-block; width: 1.1rem; color: var(--accent); font-family: var(--mono); }
+  .more[open] summary::before { content: '−'; }
+  .more summary:hover { color: var(--accent); }
+  .more .built { margin-top: 0.75rem; }
+</style>

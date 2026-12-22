@@ -1,0 +1,89 @@
+---
+import Base from '../../layouts/Base.astro';
+import Section from '../../components/Section.astro';
+import Ledger from '../../components/Ledger.astro';
+import Diagram from '../../components/Diagram.astro';
+import { projects, type Project } from '../../data/projects';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({
+    params: { slug: p.slug },
+    props: { project: p, next: projects[(i + 1) % projects.length] },
+  }));
+}
+interface Props { project: Project; next: Project }
+const { project: p, next } = Astro.props;
+---
+<Base title={p.name} description={p.summary} type="article">
+  <article>
+    <header class="wrap head">
+      <a class="back arrow-link" href="/projects/"><span aria-hidden="true">←</span> Projects</a>
+      <p class="kicker">{p.kicker}{p.status && <span class="status">{p.status}</span>}</p>
+      <h1>{p.name}</h1>
+      <p class="lede">{p.summary}</p>
+      <ul class="tags" aria-label="Technologies">{p.stack.map((s) => <li>{s}</li>)}</ul>
+      {p.links.length > 0 && (
+        <ul role="list" class="links">
+          {p.links.map((l) => (
+            <li><a class="arrow-link" href={l.href} rel="noopener" target="_blank">{l.label} <span aria-hidden="true">↗</span></a></li>
+          ))}
+        </ul>
+      )}
+    </header>
+
+    <div class="wrap results">
+      {p.results.length > 0 && <Ledger items={p.results} />}
+      {p.resultsNote && <p class="note">{p.resultsNote}</p>}
+    </div>
+
+    <Section label="Problem" id="problem">
+      <div class="prose">{p.problem.map((t) => <p>{t}</p>)}</div>
+    </Section>
+
+    <Section label="Approach" id="approach">
+      <ol class="prose steps">{p.approach.map((t) => <li>{t}</li>)}</ol>
+    </Section>
+
+    <Section label="Architecture" id="architecture">
+      <Diagram {...p.architecture} />
+    </Section>
+
+    <Section label="Decisions" id="decisions">
+      <dl class="decisions">
+        {p.decisions.map((d) => (
+          <div><dt>{d.title}</dt><dd>{d.body}</dd></div>
+        ))}
+      </dl>
+    </Section>
+
+    <nav class="wrap next" aria-label="Next project">
+      <a href={`/projects/${next.slug}/`}>
+        <span class="muted">Next project</span>
+        <strong>{next.name} <span aria-hidden="true">→</span></strong>
+      </a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .head { display: grid; gap: 1.1rem; padding-block: clamp(2rem, 1.5rem + 3vw, 4rem) clamp(2.5rem, 2rem + 2vw, 4rem); }
+  .back { font-size: 0.9375rem; color: var(--muted); font-weight: 500; justify-self: start; }
+  .kicker { color: var(--muted); font-weight: 500; margin-top: 1rem; }
+  h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.045em; }
+  .lede { max-width: 48ch; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+  .status { display: inline-block; white-space: nowrap; margin-left: 0.75rem; padding: 0.15rem 0.55rem; border: 1px solid var(--rule-strong); border-radius: 999px; font-size: 0.8125rem; color: var(--ink); }
+  .note { margin-top: 1rem; font-size: 0.875rem; color: var(--muted); max-width: 64ch; }
+  .results { padding-bottom: clamp(3rem, 2rem + 3vw, 5rem); }
+  .steps { padding-left: 1.4rem; gap: 1.1rem; }
+  .steps li::marker { font-family: var(--mono); color: var(--accent); font-size: 0.85em; }
+  .decisions { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--rule-strong); }
+  .decisions div { display: grid; gap: 0.4rem 2rem; padding-block: 1.25rem; border-bottom: 1px solid var(--rule); }
+  @media (min-width: 760px) { .decisions div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); } }
+  dt { font-weight: 600; }
+  dd { margin: 0; color: var(--muted); max-width: 60ch; }
+  .next { border-top: 1px solid var(--rule); }
+  .next a { display: grid; gap: 0.35rem; padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem); text-decoration: none; }
+  .next strong { font-size: var(--step-h2); letter-spacing: -0.03em; }
+  .next a:hover span[aria-hidden] { color: var(--accent); }
+</style>

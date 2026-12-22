@@ -1,0 +1,95 @@
+---
+import { site } from '../data/site';
+import { posts } from '../data/writing';
+const year = new Date().getFullYear();
+const links = [
+  { label: 'LinkedIn', href: site.links.linkedin },
+  { label: 'GitHub', href: site.links.github },
+  { label: 'Medium', href: site.links.medium },
+];
+---
+<footer id="contact" class="footer">
+  <div class="wrap">
+    <div class="section-grid">
+      <p class="section-label">Contact</p>
+      <div class="body">
+        <h2 class="cta">
+          Building something with AI that has to work on a Monday morning?{' '}<span class="muted">Let’s talk.</span>
+        </h2>
+        <div class="email-row">
+          <a class="email" href={`mailto:${site.email}`}>
+            <span>{site.email}</span><span aria-hidden="true">→</span>
+          </a>
+          <button type="button" class="copy mono" data-email={site.email} hidden>Copy email</button>
+        </div>
+        {site.links.booking && (
+          <a class="button primary book" href={site.links.booking} rel="noopener" target="_blank">Book a 20-minute call <span aria-hidden="true">↗</span></a>
+        )}
+        <p class="copied muted" role="status" aria-live="polite"></p>
+        <ul role="list" class="links">
+          {links.map((l) => (
+            <li><a class="arrow-link" href={l.href} rel="me noopener" target="_blank">{l.label}<span aria-hidden="true">↗</span></a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+    <div class="base">
+      <span>© {year} {site.name}</span>
+      <span>{site.location}</span>
+      {posts.length > 0 && <a href="/writing/">Writing</a>}
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Copy-to-clipboard for people whose mail links open the wrong app.
+  // The button stays hidden unless the browser supports it.
+  const btn = document.querySelector<HTMLButtonElement>('.footer .copy');
+  const status = document.querySelector('.footer .copied');
+  if (btn && navigator.clipboard) {
+    btn.hidden = false;
+    let t: number | undefined;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.email ?? '');
+        btn.textContent = 'Copied ✓';
+        if (status) status.textContent = 'Email address copied to your clipboard.';
+      } catch {
+        btn.textContent = 'Copy failed';
+      }
+      clearTimeout(t);
+      t = window.setTimeout(() => { btn.textContent = 'Copy email'; if (status) status.textContent = ''; }, 2500);
+    });
+  }
+</script>
+
+<style>
+  .footer { border-top: 1px solid var(--rule); padding-top: clamp(3rem, 2rem + 4vw, 6rem); }
+  .body { display: grid; gap: 1.75rem; }
+  .cta { font-size: var(--step-h2); max-width: 22ch; }
+  .email {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+    font-size: clamp(1.25rem, 0.9rem + 1.8vw, 2.25rem); font-weight: 600; letter-spacing: -0.02em;
+    text-decoration: none; padding-block: 1rem; border-block: 1px solid var(--rule-strong);
+    overflow-wrap: anywhere;
+  }
+  .email span[aria-hidden] { transition: transform 0.25s var(--ease), color 0.2s; }
+  .email:hover span[aria-hidden] { transform: translateX(6px); color: var(--accent); }
+  .email-row { display: grid; gap: 0.75rem; }
+  @media (min-width: 640px) { .email-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1.25rem; } }
+  .copy {
+    justify-self: start; border: 1px solid var(--rule-strong); background: transparent; color: var(--ink);
+    border-radius: 999px; padding: 0.55rem 1rem; font-size: 0.8125rem; cursor: pointer; min-height: 2.75rem; white-space: nowrap;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .copy:hover { border-color: var(--accent); color: var(--accent); }
+  .book { justify-self: start; width: fit-content; }
+  .copied { font-size: 0.875rem; min-height: 1.2em; margin-top: -1rem; }
+  .copied:empty { display: none; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; }
+  .base {
+    display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between;
+    margin-top: clamp(3rem, 2rem + 4vw, 5rem); padding-block: 1.5rem 2rem; border-top: 1px solid var(--rule);
+    font-size: 0.875rem; color: var(--muted);
+  }
+</style>

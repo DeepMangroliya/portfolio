@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProjectList from '../../components/ProjectList.astro';
+import { site } from '../../data/site';
+---
+<Base title="Projects" description="Engineering case studies: hybrid retrieval, data platforms and NLP analytics.">
+  <header class="wrap page-head">
+    <h1>Projects</h1>
+    <p class="lede">Projects I built on my own, from finished systems to designs in progress. Each one explains the problem, the key decisions and the results so far.</p>
+  </header>
+  <div class="wrap body">
+    <ProjectList />
+    <p class="more muted">More experiments live on <a href={site.links.github} rel="noopener" target="_blank">GitHub</a>.</p>
+  </div>
+</Base>
+
+<style>
+  .page-head { display: grid; gap: 1.25rem; padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(2rem, 1.5rem + 2vw, 3rem); }
+  h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.045em; }
+  .body { padding-bottom: clamp(3rem, 2rem + 4vw, 6rem); }
+  .more { margin-top: 1.5rem; font-size: 0.9375rem; }
+</style>

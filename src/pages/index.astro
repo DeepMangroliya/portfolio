@@ -1,0 +1,119 @@
+---
+import Base from '../layouts/Base.astro';
+import Section from '../components/Section.astro';
+import Ledger from '../components/Ledger.astro';
+import Ask from '../components/Ask.astro';
+import ProjectList from '../components/ProjectList.astro';
+import { site } from '../data/site';
+import { roles, headlineMetrics } from '../data/experience';
+import { recommendations, recommendationsUrl } from '../data/about';
+
+const current = roles[0];
+const previous = roles.slice(1, 4);
+---
+<Base>
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="intro">
+      <p class="meta">
+        <span>{site.role}, <a href="/work/">{site.company}</a></span>
+        <span class="muted">{site.location}</span>
+      </p>
+      <h1 id="hero-title">The model is<br /> the easy part.</h1>
+      <p class="lede">
+        I build the systems around AI models that make them useful and safe at work. Ask this site anything about my experience. It answers only from these pages and shows its sources.
+      </p>
+      <div class="actions">
+        <a class="button primary" href="/work/">See the work</a>
+        <a class="button" href="#contact">Get in touch</a>
+      </div>
+    </div>
+    <div class="instrument">
+      <Ask />
+    </div>
+  </section>
+
+  <section class="wrap impact" aria-label="Impact at a glance">
+    <Ledger items={headlineMetrics} />
+  </section>
+
+  <Section label="Now" id="now">
+    <div class="now">
+      <h3 class="h3">
+        {current.role} at {current.company}
+        <span class="muted mono when">{current.start}–{current.end}</span>
+      </h3>
+      <ol role="list" class="ws">
+        {current.workstreams?.map((w) => (
+          <li>
+            <a href={`/work/#${w.id}`}>
+              <strong>{w.title}</strong>
+              <span>{w.tagline ?? w.summary}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <p class="before muted">
+        Before: {previous.map((r, i) => (
+          <>
+            {r.role}, {r.company}{i < previous.length - 1 ? ' · ' : ''}
+          </>
+        ))}
+      </p>
+      <a class="arrow-link" href="/work/">Full experience <span aria-hidden="true">→</span></a>
+    </div>
+  </Section>
+
+  <Section label="Selected projects" id="projects" href="/projects/">
+    <ProjectList limit={4} compact />
+    <a class="arrow-link all" href="/projects/">All projects <span aria-hidden="true">→</span></a>
+  </Section>
+
+  <Section label="What colleagues say" id="recommendations">
+    <ul role="list" class="recs">
+      {recommendations.map((r) => (
+        <li>
+          <figure>
+            <blockquote><p>“{r.quote}”</p></blockquote>
+            <figcaption><strong>{r.name}</strong><span class="muted">{r.context}</span></figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+    <a class="arrow-link all" href={recommendationsUrl} rel="noopener" target="_blank">Read the full recommendations on LinkedIn <span aria-hidden="true">↗</span></a>
+  </Section>
+
+</Base>
+
+<style>
+  .hero {
+    display: grid; gap: clamp(2.5rem, 2rem + 3vw, 4rem); align-items: center;
+    padding-block: clamp(2.5rem, 1.5rem + 5vw, 6rem) clamp(2.5rem, 1.5rem + 4vw, 5rem);
+  }
+  @media (min-width: 980px) { .hero { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); min-height: min(78vh, 760px); } }
+  .intro { display: grid; gap: 1.75rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: 0.9688rem; font-weight: 500; }
+  h1 { font-size: var(--step-display); font-weight: 700; letter-spacing: -0.045em; line-height: 0.98; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+  .impact { padding-bottom: clamp(3rem, 2rem + 3vw, 5rem); }
+
+  .now { display: grid; gap: 1.5rem; }
+  .h3 { font-size: var(--step-h3); display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
+  .when { font-size: 0.8125rem; font-weight: 400; letter-spacing: 0; }
+  .ws { margin: 0; border-top: 1px solid var(--rule); }
+  .ws li { border-bottom: 1px solid var(--rule); }
+  .ws a { display: grid; gap: 0.25rem 2rem; padding-block: 1rem; text-decoration: none; }
+  @media (min-width: 700px) { .ws a { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); } }
+  .ws strong { font-weight: 600; }
+  .ws span { color: var(--muted); }
+  .ws a:hover strong { color: var(--accent); }
+  .before { font-size: 0.9375rem; }
+
+  .all { margin-top: 1rem; }
+  .recs { margin: 0; display: grid; gap: 2rem 3rem; }
+  @media (min-width: 760px) { .recs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .recs figure { margin: 0; display: grid; gap: 1rem; border-top: 1px solid var(--rule-strong); padding-top: 1.1rem; }
+  .recs blockquote { margin: 0; font-size: 1.1875rem; line-height: 1.5; letter-spacing: -0.01em; }
+  .recs figcaption { display: grid; gap: 0.15rem; font-size: 0.9375rem; }
+  .recs strong { font-weight: 600; }
+</style>

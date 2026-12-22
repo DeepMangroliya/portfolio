@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://deepmangroliya.pages.dev/sitemap-index.xml

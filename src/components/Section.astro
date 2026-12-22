@@ -1,0 +1,13 @@
+---
+// Margin-label section: label in the left rail, content in the right 9 columns.
+interface Props { label: string; id?: string; href?: string }
+const { label, id, href } = Astro.props;
+---
+<section class="section" id={id} aria-labelledby={id ? `${id}-label` : undefined}>
+  <div class="wrap section-grid">
+    <h2 class="section-label" id={id ? `${id}-label` : undefined}>
+      {href ? <a href={href}>{label}</a> : label}
+    </h2>
+    <div><slot /></div>
+  </div>
+</section>

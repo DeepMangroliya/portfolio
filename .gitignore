@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-preview
+.astro
+.DS_Store
+.env
+# Local design notes and preview tooling
+docs/
+mockups/
+scripts/preview-bundle.mjs
