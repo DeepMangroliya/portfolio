@@ -67,7 +67,7 @@ code, .mono { font-family: var(--mono); font-feature-settings: 'tnum', 'zero'; }
 .prose p, .prose li { color: color-mix(in oklab, var(--ink) 88%, var(--bg)); }
 
 /* ---------- Text link with arrow ---------- */
-.arrow-link { display: inline-flex; align-items: center; gap: 0.45em; font-weight: 550; text-decoration: none; padding-block: 0.4rem; position: relative; }
+.arrow-link { display: inline-flex; align-items: center; gap: 0.45em; font-weight: 550; text-decoration: none; padding-block: 0.4rem; position: relative; width: fit-content; }
 .arrow-link span[aria-hidden] { transition: transform 0.25s var(--ease); }
 .arrow-link:hover span[aria-hidden] { transform: translateX(4px); color: var(--accent); }
 /* An accent line draws in under the label, left to right. */
