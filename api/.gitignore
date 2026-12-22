@@ -1,0 +1,12 @@
+.venv/
+.env
+.dev.vars
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+python_modules/
+.wrangler/
+.venv-workers/
+pylock.toml
