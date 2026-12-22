@@ -6,7 +6,7 @@ export const site = {
   role: 'AI Engineer',
   company: 'Charger Logistics',
   location: 'Toronto, Canada',
-  title: 'Deep Mangroliya: AI Engineer',
+  title: 'Deep Mangroliya',
   description:
     'AI engineer at Charger Logistics. I build AI systems that teams rely on every day, from answering staff questions about company data in many languages to safe, reliable AI agents.',
   email: 'mangroliyadeep@gmail.com',
