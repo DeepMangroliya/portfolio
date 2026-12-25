@@ -32,7 +32,10 @@ const previous = roles.slice(1, 4);
     </div>
   </section>
 
-  <section class="wrap impact" aria-label="Impact at a glance">
+  <section class="wrap impact" aria-labelledby="impact-title">
+    <p class="impact-title" id="impact-title">
+      <a href="/work/#nl2sql">Ask-your-data assistant</a> <span class="muted">· in daily use at {site.company}</span>
+    </p>
     <Ledger items={headlineMetrics} />
   </section>
 
@@ -96,6 +99,8 @@ const previous = roles.slice(1, 4);
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
   .impact { padding-bottom: clamp(3rem, 2rem + 3vw, 5rem); }
+  .impact-title { font-size: 0.875rem; margin: 0 0 0.9rem; }
+  .impact-title a { color: var(--ink); }
 
   .now { display: grid; gap: 1.5rem; }
   .h3 { font-size: var(--step-h3); display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }

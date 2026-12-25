@@ -24,11 +24,11 @@ export interface Role {
   highlights?: string[];
 }
 
+/** Home page figures, all from the ask-your-data assistant so they read as one story. */
 export const headlineMetrics: Metric[] = [
   { value: '~$440K', label: 'saved per year' },
-  { value: '4.8s', label: 'p50 answer time' },
-  { value: '11.3s', label: 'p95 answer time' },
-  { value: '4.0', label: "GPA, Master's (AI)" },
+  { value: '4.8s', label: 'typical answer, question to live data' },
+  { value: '11.3s', label: '95% of answers arrive within' },
 ];
 
 export const roles: Role[] = [
