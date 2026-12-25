@@ -48,6 +48,16 @@ class RetrievalCfg(BaseModel):
     max_passages: int = 6
 
 
+class RateLimitCfg(BaseModel):
+    """Questions allowed per visitor when no Workers rate limit binding is present (local runs, Docker).
+
+    On Workers the ``ASK_LIMITER`` binding in wrangler.jsonc enforces the limit instead.
+    """
+
+    questions: int = 10
+    period_s: int = 60
+
+
 class AskSettings(BaseSettings):
     """All settings. Invalid values fail at startup, not on the first request."""
 
@@ -56,4 +66,5 @@ class AskSettings(BaseSettings):
     owner: OwnerCfg = OwnerCfg()
     model: ModelCfg = ModelCfg()
     retrieval: RetrievalCfg = RetrievalCfg()
+    rate_limit: RateLimitCfg = RateLimitCfg()
     cors_origins: list[str] = ["https://deepmangroliya.com"]  # local: ["http://localhost:4321"]

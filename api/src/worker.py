@@ -24,7 +24,8 @@ def _app_for(env: Any) -> FastAPI:
     global _app
     if _app is None:
         os.environ.update({n: str(getattr(env, n)) for n in _SETTING_NAMES if hasattr(env, n)})
-        _app = create_app(AskSettings(_env_file=None), ai_binding=env.AI)  # type: ignore[call-arg]
+        settings = AskSettings(_env_file=None)  # type: ignore[call-arg]
+        _app = create_app(settings, ai_binding=env.AI, limit_binding=getattr(env, "ASK_LIMITER", None))
     return _app
 
 
