@@ -25,10 +25,10 @@ export interface Role {
 }
 
 export const headlineMetrics: Metric[] = [
-  { value: '~$440K', label: 'saved per year by automating data questions' },
-  { value: '4.8s', label: 'typical time from question to answer' },
-  { value: '11.3s', label: 'time for 95% of answers' },
-  { value: '4.0', label: "GPA, Master's in Computer Engineering (AI)" },
+  { value: '~$440K', label: 'saved per year' },
+  { value: '4.8s', label: 'p50 answer time' },
+  { value: '11.3s', label: 'p95 answer time' },
+  { value: '4.0', label: "GPA, Master's (AI)" },
 ];
 
 export const roles: Role[] = [
@@ -39,25 +39,25 @@ export const roles: Role[] = [
     end: 'Present',
     current: true,
     summary:
-      'I build AI systems used every day by dispatch, operations and finance teams. They let staff ask questions about company data in their own language, share reusable AI building blocks across projects, and support financial decisions with machine learning.',
+      'AI systems used daily by dispatch, operations and finance: ask-your-data in any language, shared agent building blocks, and ML for credit decisions.',
     workstreams: [
       {
         id: 'nl2sql',
         title: 'Ask-your-data assistant (NL2SQL)',
-        tagline: 'Staff ask questions in their own language and get answers from live company data.',
+        tagline: 'Staff ask in their own language; answers come from live company data.',
         summary:
-          'Dispatchers, operations leaders and finance teams type a question in everyday language, in English or other languages, and get an answer from live company data. They no longer wait for an analyst or write database queries (SQL) themselves.',
+          'Dispatch, operations and finance ask questions in English or other languages and get answers from live data, with no analyst queue and no SQL.',
         built: [
-          'A multilingual AI agent that turns everyday-language questions into database queries (NL2SQL). It uses a map of how the business works (a knowledge graph), so it picks the right data instead of guessing.',
-          'Safety checks (guardrails) on every query, so the AI can only read data it is allowed to see and can never change it.',
-          'Each question comes with the right background information about the data and the business, and the system learns from use to get better over time.',
-          'Careful design of how the AI agent works step by step, tuned for reliability and speed. A correct answer that arrives too slowly still loses to a spreadsheet.',
+          'Multilingual NL2SQL agent grounded in a knowledge graph of the business, so it picks the right data instead of guessing.',
+          'Guardrails on every query: read-only, and only data the user may see.',
+          'Business context added to each question (RAG); the system improves from use.',
+          'Agent harness tuned for reliability and speed: a slow right answer still loses to a spreadsheet.',
         ],
         stack: ['Python', 'LangGraph', 'Knowledge graph', 'RAG', 'Guardrails', 'Harness engineering'],
         metrics: [
-          { value: '~$440K', label: 'saved per year through dispatcher automation' },
-          { value: '4.8s', label: 'typical answer time (P50)' },
-          { value: '11.3s', label: '95% of answers within (P95)' },
+          { value: '~$440K', label: 'saved per year' },
+          { value: '4.8s', label: 'p50 answer time' },
+          { value: '11.3s', label: 'p95 answer time' },
         ],
       },
       {
@@ -65,11 +65,11 @@ export const roles: Role[] = [
         title: 'Agentic AI infrastructure',
         tagline: 'Reusable, tested building blocks for new AI projects.',
         summary:
-          'Turning one-off AI features into shared building blocks, so each new AI project starts from parts that are already tested.',
+          'Shared, tested building blocks so each new AI project starts ahead.',
         built: [
-          'Ready-to-use packages for AI agents, safety checks, quality tests, reading scanned documents (OCR) and shared infrastructure, built on LangGraph.',
-          'A coordinator that reads a request, works through it step by step, and hands each part to the right specialised AI agent.',
-          'Teams of AI agents that draft emails, built on the same coordinator.',
+          'LangGraph packages for agents, guardrails, evals, OCR and shared infrastructure.',
+          'An orchestrator that plans a request and routes each step to the right specialist agent.',
+          'Multi-agent email drafting on the same orchestrator.',
         ],
         stack: ['LangGraph', 'Multi-agent systems', 'Guardrails', 'OCR', 'Eval sets'],
       },
@@ -78,7 +78,7 @@ export const roles: Role[] = [
         title: 'Machine learning for credit decisions',
         tagline: 'Models that inform credit risk assessment.',
         summary:
-          'Machine learning that helps the business judge credit risk and make sound credit decisions.',
+          'ML that helps the business judge credit risk.',
         built: [],
         stack: ['Python', 'Machine learning'],
       },
@@ -89,41 +89,41 @@ export const roles: Role[] = [
     role: 'Full-Stack AI & ML Engineer',
     start: 'Aug 2025',
     end: 'May 2026',
-    summary: 'Voice and chat AI for sales, plus machine learning that decides which leads to call first.',
+    summary: 'Voice and chat AI for sales, and ML that ranks which leads to call first.',
     workstreams: [
       {
         id: 'voice',
         title: 'Voice AI agents',
         summary:
-          'AI voice agents that answer sales questions on the phone and adjust their tone to the conversation, built to stay reliable on live calls.',
+          'Phone agents that answer sales questions, adapt their tone, and stay reliable on live calls.',
         built: [
-          'Answers drawn from a custom sales FAQ (RAG), with replies that adapt to the caller’s tone.',
-          'A call queue spread across several servers, so no call is dropped (Redis/Valkey and Azure Queue).',
-          'Live compliance checks, automatic health monitoring, and automatic switch-over if something fails.',
+          'Answers from a custom sales FAQ (RAG), matched to the caller’s tone.',
+          'Distributed call queue so no call drops (Redis/Valkey, Azure Queue).',
+          'Live compliance checks, health monitoring and automatic failover.',
         ],
         stack: ['RAG', 'Redis / Valkey', 'Azure Queue', 'Monitoring', 'Failover'],
       },
       {
         id: 'memory',
         title: 'Conversation memory layer',
-        summary: 'Long-term memory so the AI remembers past conversations, for more than 100,000 leads a month.',
+        summary: 'Long-term conversation memory for 100K+ leads a month.',
         built: [
-          'Stored in PostgreSQL, cached in Redis, and trimmed to fit what the AI can read at once.',
-          'Monitoring and alerts through Arize Phoenix.',
+          'PostgreSQL storage, Redis cache, trimmed to the model’s context window.',
+          'Monitoring and alerts with Arize Phoenix.',
         ],
         stack: ['PostgreSQL', 'Redis', 'Arize Phoenix'],
         metrics: [
-          { value: '<1ms', label: 'to recall a conversation' },
+          { value: '<1ms', label: 'memory recall' },
           { value: '100K+', label: 'leads per month' },
         ],
       },
       {
         id: 'lead-scoring',
         title: 'ML lead scoring',
-        summary: 'Scores each sales lead in real time and stays accurate as customer behaviour changes.',
+        summary: 'Real-time lead scoring that stays accurate as behaviour shifts.',
         built: [
-          'Machine learning models (gradient boosting) that score leads from their behaviour, served through FastAPI.',
-          'Automatic alerts when accuracy drifts, automatic retraining, and version tracking with MLflow.',
+          'Gradient-boosting models served through FastAPI.',
+          'Drift alerts, automatic retraining and MLflow versioning.',
         ],
         stack: ['FastAPI', 'Gradient boosting', 'MLflow'],
       },
@@ -135,10 +135,10 @@ export const roles: Role[] = [
     start: 'Feb 2025',
     end: 'Dec 2025',
     url: 'https://www.datatoproduction.com/',
-    summary: 'Machine learning pipelines and automated model deployment.',
+    summary: 'ML pipelines and automated model releases.',
     highlights: [
-      'Built a complete machine learning pipeline with automatic data checks and model version tracking (MLflow). Data processing became 23% more efficient.',
-      'Automated how models are released, using Airflow on Kubernetes and GitHub Actions, with automatic scaling and undo. Release delays fell 13%.',
+      'End-to-end ML pipeline with data validation and MLflow tracking: 23% more efficient processing.',
+      'Automated model releases with Airflow on Kubernetes and GitHub Actions, autoscaling and rollback: 13% fewer release delays.',
     ],
   },
   {
@@ -146,10 +146,10 @@ export const roles: Role[] = [
     role: 'Data Science Intern',
     start: 'Jul 2024',
     end: 'Feb 2025',
-    summary: 'Language processing and risk scoring.',
+    summary: 'NLP and risk scoring.',
     highlights: [
-      'Built a system that reads and sorts written text (NLP with spaCy), plus a risk score that combines location, topic and sentiment analysis. It sorted records correctly 94% of the time.',
-      'Built a shared toolkit for preparing data that other teams adopted. Data preparation time fell 30%.',
+      'spaCy text classifier plus a risk score from location, topic and sentiment: 94% accuracy.',
+      'Shared data-prep toolkit adopted by other teams: 30% less prep time.',
     ],
   },
   {
@@ -157,10 +157,10 @@ export const roles: Role[] = [
     role: 'Software Engineer → Technical Lead',
     start: 'May 2022',
     end: 'Dec 2023',
-    summary: 'Forecasting systems and backend services.',
+    summary: 'Forecasting and backend services.',
     highlights: [
-      'Built a real-time forecasting system on AWS Lambda with 92% accuracy, deployed with Docker, Kubernetes and Jenkins, and monitored with Prometheus and Grafana.',
-      'Promoted to technical lead and mentored two developers. Introduced secure sign-in (OAuth 2.0) and automated tests covering more than 85% of the code.',
+      'Real-time forecasting on AWS Lambda at 92% accuracy; Docker, Kubernetes, Jenkins, Prometheus and Grafana.',
+      'Promoted to tech lead; mentored two developers; added OAuth 2.0 and 85%+ test coverage.',
     ],
   },
   {
@@ -170,7 +170,7 @@ export const roles: Role[] = [
     end: 'Mar 2023',
     summary: 'Demand forecasting.',
     highlights: [
-      'Led a finalist team that built a demand-forecasting tool using machine learning, improving forecast accuracy by 15%.',
+      'Led a finalist team’s ML demand-forecasting tool: +15% forecast accuracy.',
     ],
   },
 ];
