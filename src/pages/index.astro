@@ -101,16 +101,17 @@ const previous = roles.slice(1, 4);
   .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
   .impact { padding-bottom: clamp(3rem, 2rem + 3vw, 5rem); }
+  /* Same 3:9 columns as the sections below, so the figure sits in the label rail and the sentence in the content column. */
   .impact {
-    display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: end; gap: 1rem clamp(1.5rem, 1rem + 3vw, 4rem);
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; align-items: start;
     border-top: 1px solid var(--rule-strong); padding-top: 1.5rem;
   }
-  .figure { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; }
-  .value { font-size: clamp(3rem, 2.2rem + 3.4vw, 5.25rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.9; }
+  @media (min-width: 900px) { .impact { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); } }
+  .figure { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; }
+  .value { font-size: clamp(2.75rem, 1rem + 3.6vw, 4.25rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.9; }
   .unit { color: var(--muted); font-size: 0.9375rem; }
   .story { margin: 0; max-width: 46ch; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); line-height: 1.5; }
   .more { white-space: nowrap; }
-  @media (max-width: 640px) { .impact { grid-template-columns: 1fr; } }
 
   .now { display: grid; gap: 1.5rem; }
   .h3 { font-size: var(--step-h3); display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: baseline; }
