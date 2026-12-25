@@ -1,0 +1,439 @@
+---
+// Two architecture views of a project, drawn as SVG: the whole system and its AI design.
+// Live layer: pulses run along each arrow, a walkthrough follows one sample input from box to
+// box, and pointing at a box lights up its connections. A text version carries the same content.
+import type { Blueprint, BlueprintEdge, BlueprintNode, BlueprintView, Side } from '../data/blueprints';
+
+interface Props { slug: string; blueprint: Blueprint }
+const { slug, blueprint } = Astro.props;
+
+const WIDTH = 880;
+const NODE_W = 152;
+const NODE_H = 52;
+const colX = (col: number) => 20 + col * (NODE_W + 20);
+
+interface Box { x: number; y: number; w: number; h: number; node: BlueprintNode }
+
+function boxes(view: BlueprintView): Map<string, Box> {
+  return new Map(view.nodes.map((n) => [
+    n.id,
+    { x: n.x ?? colX(n.col ?? 0), y: n.y, w: n.w ?? NODE_W, h: NODE_H, node: n },
+  ]));
+}
+
+function anchor(b: Box, side: Side): [number, number] {
+  if (side === 'l') return [b.x, b.y + b.h / 2];
+  if (side === 'r') return [b.x + b.w, b.y + b.h / 2];
+  if (side === 't') return [b.x + b.w / 2, b.y];
+  return [b.x + b.w / 2, b.y + b.h];
+}
+
+/** Picks exit and entry sides from where the two boxes sit relative to each other. */
+function sides(a: Box, b: Box): [Side, Side] {
+  const dx = b.x + b.w / 2 - (a.x + a.w / 2);
+  const dy = b.y + b.h / 2 - (a.y + a.h / 2);
+  if (Math.abs(dy) < a.h) return dx > 0 ? ['r', 'l'] : ['l', 'r'];
+  return dy > 0 ? ['b', 't'] : ['t', 'b'];
+}
+
+/** Mono glyphs at 11px are about 6.6 units wide; padding keeps lines off the text. */
+const labelWidth = (text: string) => text.length * 6.6 + 10;
+
+const vertical = (s: Side) => s === 't' || s === 'b';
+
+/** Orthogonal path between two boxes, plus a point for its label. */
+function route(e: BlueprintEdge, map: Map<string, Box>) {
+  const a = map.get(e.from)!;
+  const b = map.get(e.to)!;
+  const [autoExit, autoEnter] = sides(a, b);
+  const exit = e.exit ?? autoExit;
+  const enter = e.enter ?? autoEnter;
+  let [sx, sy] = anchor(a, exit);
+  let [ex, ey] = anchor(b, enter);
+  // A vertical arrow into or out of a wide box drops straight instead of bending to its centre.
+  if (vertical(exit) && vertical(enter)) {
+    if (sx > b.x + 12 && sx < b.x + b.w - 12) ex = sx;
+    else if (ex > a.x + 12 && ex < a.x + a.w - 12) sx = ex;
+  }
+
+  if (vertical(exit) && vertical(enter)) {
+    let my = e.via ?? (sy + ey) / 2;
+    if (exit === enter && e.via === undefined) my = exit === 't' ? Math.min(sy, ey) - 46 : Math.max(sy, ey) + 24;
+    return { d: `M${sx} ${sy}V${my}H${ex}V${ey}`, lx: (sx + ex) / 2, ly: my };
+  }
+  if (!vertical(exit) && !vertical(enter)) {
+    let mx = e.via ?? (sx + ex) / 2;
+    if (exit === enter && e.via === undefined) mx = exit === 'l' ? Math.min(sx, ex) - 24 : Math.max(sx, ex) + 24;
+    return { d: `M${sx} ${sy}H${mx}V${ey}H${ex}`, lx: mx, ly: (sy + ey) / 2 };
+  }
+  if (vertical(exit)) return { d: `M${sx} ${sy}V${ey}H${ex}`, lx: sx, ly: (sy + ey) / 2 };
+  return { d: `M${sx} ${sy}H${ex}V${ey}`, lx: (sx + ex) / 2, ly: sy };
+}
+
+const views = [
+  { key: 'system', tab: 'System', view: blueprint.system },
+  { key: 'ai', tab: 'AI design', view: blueprint.ai },
+].map((v) => {
+  const map = boxes(v.view);
+  const label = (id: string) => map.get(id)!.node.label;
+  return {
+    ...v,
+    id: `${slug}-${v.key}`,
+    boxes: [...map.values()],
+    edges: v.view.edges.map((e) => ({ ...e, ...route(e, map), fromLabel: label(e.from), toLabel: label(e.to) })),
+    label,
+  };
+});
+const nodeLabel = (id: string, v: (typeof views)[number]) => v.label(id);
+---
+<div class="blueprint" data-blueprint>
+  <div class="tabs" role="tablist" aria-label="Architecture views">
+    {views.map((v, i) => (
+      <button type="button" role="tab" id={`${v.id}-tab`} aria-controls={`${v.id}-panel`}
+        aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{v.tab}</button>
+    ))}
+  </div>
+
+  {views.map((v, i) => (
+    <figure class="panel" role="tabpanel" id={`${v.id}-panel`} aria-labelledby={`${v.id}-tab`}
+      data-default-hidden={i > 0 ? '' : undefined} data-tour={JSON.stringify(v.view.tour)}>
+      <div class="tour" hidden>
+        <div class="controls">
+          <button type="button" class="play" aria-label="Play the sample"><span class="icon" aria-hidden="true">▶</span><span class="word">Follow a sample</span></button>
+          <button type="button" class="step prev" aria-label="Previous step">←</button>
+          <button type="button" class="step next" aria-label="Next step">→</button>
+          <span class="count" aria-hidden="true"></span>
+        </div>
+        <div class="trace">
+          <p class="input"><span class="key-label">Sample input</span><q>{v.view.sample}</q></p>
+          <div class="now" aria-live="polite">
+            <p class="title">Press play to follow this input through the system, step by step.</p>
+            <p class="data" hidden></p>
+          </div>
+        </div>
+      </div>
+      <div class="canvas">
+        <svg viewBox={`0 0 ${WIDTH} ${v.view.height}`} role="img" aria-labelledby={`${v.id}-title ${v.id}-desc`}>
+          <title id={`${v.id}-title`}>{v.view.title}</title>
+          <desc id={`${v.id}-desc`}>{v.view.summary}</desc>
+          <defs>
+            <marker id={`${v.id}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 1L9 5L0 9z" class="head" />
+            </marker>
+          </defs>
+
+          {v.view.groups.map((g) => (
+            <g class="group">
+              <rect x={g.x} y={g.y} width={g.w} height={g.h} rx="4" />
+              <text x={g.x + 10} y={g.labelAt === 'bottom' ? g.y + g.h - 9 : g.y + 16}>{g.label}</text>
+            </g>
+          ))}
+
+          {v.edges.map((e) => (
+            <g class:list={['edge', { dashed: e.dashed }]} data-from={e.from} data-to={e.to}>
+              <path d={e.d} marker-end={`url(#${v.id}-arrow)`} marker-start={e.both ? `url(#${v.id}-arrow)` : undefined} />
+              <path class="flow" d={e.d} />
+              {e.label && (
+                <>
+                  <rect class="tag" x={e.lx - labelWidth(e.label) / 2} y={e.ly - 8} width={labelWidth(e.label)} height="16" />
+                  <text x={e.lx} y={e.ly + 4} text-anchor="middle">{e.label}</text>
+                </>
+              )}
+            </g>
+          ))}
+
+          <g class="token" aria-hidden="true"><circle class="halo" r="11" /><circle class="dot" r="6" /></g>
+
+          {v.boxes.map((b) => (
+            <g class={`node ${b.node.kind ?? 'service'}`} data-id={b.node.id}>
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={b.node.kind === 'actor' ? 26 : 3} />
+              {b.node.kind === 'store' && <path class="lid" d={`M${b.x} ${b.y + 7}H${b.x + b.w}`} />}
+              <text class="label" x={b.x + b.w / 2} y={b.y + (b.node.detail ? 23 : 31)} text-anchor="middle">{b.node.label}</text>
+              {b.node.detail && <text class="detail" x={b.x + b.w / 2} y={b.y + 40} text-anchor="middle">{b.node.detail}</text>}
+            </g>
+          ))}
+        </svg>
+      </div>
+      <p class="swipe" aria-hidden="true">Swipe sideways to see the whole diagram.</p>
+      {v.view.note && <figcaption>{v.view.note}</figcaption>}
+      <details class="text-version">
+        <summary>Read as text</summary>
+        <p>{v.view.summary}</p>
+        <p>Sample input: “{v.view.sample}”</p>
+        <ol>
+          {v.view.tour.map((t) => <li>{nodeLabel(t.node, v)}: {t.title}. {t.data}</li>)}
+        </ol>
+        <ul>
+          {v.edges.map((e) => (
+            <li>{e.fromLabel} {e.both ? '↔' : '→'} {e.toLabel}{e.label && `: ${e.label}`}</li>
+          ))}
+        </ul>
+      </details>
+    </figure>
+  ))}
+
+  <ul class="legend" role="list" aria-label="Legend">
+    <li><span class="key service" aria-hidden="true"></span>Service</li>
+    <li><span class="key model" aria-hidden="true"></span>AI model or agent</li>
+    <li><span class="key store" aria-hidden="true"></span>Data store</li>
+    <li><span class="key actor" aria-hidden="true"></span>Person or client</li>
+    <li><span class="key external" aria-hidden="true"></span>External service</li>
+  </ul>
+</div>
+
+<script>
+  // Without JavaScript both views stay visible, one under the other.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-blueprint]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    root.classList.add('is-tabbed');
+    panels.forEach((p) => { p.hidden = p.hasAttribute('data-default-hidden'); });
+
+    const select = (index: number) => {
+      tabs.forEach((t, i) => {
+        t.setAttribute('aria-selected', String(i === index));
+        t.tabIndex = i === index ? 0 : -1;
+        panels[i].hidden = i !== index;
+      });
+      tabs[index].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') select((i + 1) % tabs.length);
+        if (e.key === 'ArrowLeft') select((i - 1 + tabs.length) % tabs.length);
+      });
+    });
+
+    const stops = panels.map(live);
+    // Leaving a tab stops its walkthrough.
+    tabs.forEach((tab) => tab.addEventListener('click', () => stops.forEach((stop) => stop())));
+  }
+
+  interface Step { node: string; with?: string[]; title: string; data: string }
+
+  /** Wires the sample walkthrough and pointer highlighting for one view; returns a function that stops it. */
+  function live(panel: HTMLElement): () => void {
+    const svg = panel.querySelector('svg')!;
+    const canvas = panel.querySelector<HTMLElement>('.canvas')!;
+    const tour = panel.querySelector<HTMLElement>('.tour')!;
+    const play = tour.querySelector<HTMLButtonElement>('.play')!;
+    const word = play.querySelector<HTMLElement>('.word')!;
+    const prev = tour.querySelector<HTMLButtonElement>('.prev')!;
+    const next = tour.querySelector<HTMLButtonElement>('.next')!;
+    const count = tour.querySelector<HTMLElement>('.count')!;
+    const title = tour.querySelector<HTMLElement>('.now .title')!;
+    const data = tour.querySelector<HTMLElement>('.now .data')!;
+    const token = svg.querySelector<SVGGElement>('.token')!;
+    const idle = title.textContent ?? '';
+    const steps: Step[] = JSON.parse(panel.dataset.tour ?? '[]');
+    const nodes = [...svg.querySelectorAll<SVGGElement>('.node')];
+    const edges = [...svg.querySelectorAll<SVGGElement>('.edge')];
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const STEP_MS = 3000;
+    const MOVE_MS = 650;
+    let index = -1;
+    let timer: number | undefined;
+    let frame = 0;
+    tour.hidden = steps.length === 0;
+
+    const box = (id: string) => {
+      const r = svg.querySelector<SVGRectElement>(`.node[data-id="${id}"] rect`)!;
+      return { x: +r.getAttribute('x')!, y: +r.getAttribute('y')!, w: +r.getAttribute('width')!, h: +r.getAttribute('height')! };
+    };
+    const place = ([x, y]: [number, number]) => token.setAttribute('transform', `translate(${x} ${y})`);
+    /** The token rests on the top-left corner of a box when it has not arrived along an arrow. */
+    const corner = (id: string): [number, number] => { const b = box(id); return [b.x + 4, b.y + 4]; };
+
+    /** Moves the token along the arrow between two boxes, in either direction, or jumps if none joins them. */
+    const travel = (from: string | null, to: string) => {
+      cancelAnimationFrame(frame);
+      const edge = from && edges.find((e) => (e.dataset.from === from && e.dataset.to === to) || (e.dataset.from === to && e.dataset.to === from));
+      if (!edge || still.matches) return place(corner(to));
+      const path = edge.querySelector<SVGPathElement>('path')!;
+      const total = path.getTotalLength();
+      const forward = edge.dataset.from === from;
+      const begin = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - begin) / MOVE_MS);
+        const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+        const p = path.getPointAtLength(total * (forward ? eased : 1 - eased));
+        place([p.x, p.y]);
+        if (t < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    const light = (ids: Set<string> | null) => {
+      svg.classList.toggle('is-focus', ids !== null);
+      nodes.forEach((n) => n.classList.toggle('on', !!ids?.has(n.dataset.id!)));
+      edges.forEach((e) => e.classList.toggle('on', !!ids?.has(e.dataset.from!) && ids.has(e.dataset.to!)));
+    };
+    const stepIds = (i: number) => new Set([steps[i].node, ...(steps[i].with ?? [])]);
+
+    // On narrow screens the drawing scrolls sideways; keep the current box in view.
+    const reveal = (id: string) => {
+      if (canvas.scrollWidth <= canvas.clientWidth) return;
+      const r = svg.querySelector(`.node[data-id="${id}"]`)!.getBoundingClientRect();
+      const c = canvas.getBoundingClientRect();
+      canvas.scrollTo({ left: r.left + r.width / 2 - c.left + canvas.scrollLeft - canvas.clientWidth / 2, behavior: still.matches ? 'auto' : 'smooth' });
+    };
+
+    const show = (i: number) => {
+      const from = index >= 0 ? steps[index].node : null;
+      index = (i + steps.length) % steps.length;
+      const step = steps[index];
+      svg.classList.add('is-tracing');
+      light(stepIds(index));
+      travel(index === 0 ? null : from, step.node);
+      reveal(step.node);
+      title.textContent = step.title;
+      data.textContent = step.data;
+      data.hidden = false;
+      count.textContent = `${index + 1} / ${steps.length}`;
+    };
+    const pause = () => {
+      window.clearInterval(timer);
+      timer = undefined;
+      play.classList.remove('is-playing');
+      play.setAttribute('aria-label', 'Play the sample');
+      word.textContent = index === steps.length - 1 ? 'Replay' : index >= 0 ? 'Resume' : 'Follow a sample';
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      index = -1;
+      pause();
+      light(null);
+      svg.classList.remove('is-tracing');
+      title.textContent = idle;
+      data.hidden = true;
+      count.textContent = '';
+    };
+    play.addEventListener('click', () => {
+      if (timer) return pause();
+      if (index === steps.length - 1) index = -1;
+      show(index + 1);
+      // Plays through once, then rests on the last step.
+      timer = window.setInterval(() => {
+        show(index + 1);
+        if (index === steps.length - 1) pause();
+      }, STEP_MS);
+      play.classList.add('is-playing');
+      play.setAttribute('aria-label', 'Pause the sample');
+      word.textContent = 'Pause';
+    });
+    prev.addEventListener('click', () => { pause(); show(Math.max(0, index - 1)); });
+    next.addEventListener('click', () => { pause(); show(index + 1); });
+
+    // Pointing at a box lights it and its direct neighbours while no sample is on screen.
+    for (const node of nodes) {
+      const id = node.dataset.id!;
+      const neighbours = () => {
+        const ids = new Set([id]);
+        edges.forEach((e) => {
+          if (e.dataset.from === id) ids.add(e.dataset.to!);
+          if (e.dataset.to === id) ids.add(e.dataset.from!);
+        });
+        return ids;
+      };
+      node.addEventListener('pointerenter', () => { if (index < 0) light(neighbours()); });
+      node.addEventListener('pointerleave', () => { if (index < 0) light(null); });
+    }
+    return stop;
+  }
+</script>
+
+<style>
+  .blueprint { display: grid; gap: 1rem; }
+  .tabs { display: none; gap: 0.25rem; border-bottom: 1px solid var(--rule); }
+  .is-tabbed .tabs { display: flex; }
+  .tabs button {
+    font: 500 0.9375rem var(--sans); color: var(--muted); background: none; border: 0; cursor: pointer;
+    padding: 0.6rem 0.9rem; margin-bottom: -1px; border-bottom: 1px solid transparent; transition: color 0.2s, border-color 0.2s;
+  }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--accent); }
+
+  .panel { display: grid; gap: 0.75rem; }
+  .panel[hidden] { display: none; }
+  .canvas { overflow-x: auto; border: 1px solid var(--rule); background: var(--panel); padding: 0.5rem; }
+  svg { width: 100%; min-width: 620px; height: auto; font-family: var(--sans); }
+  figcaption { font-size: 0.875rem; color: var(--muted); max-width: 64ch; }
+  .swipe { display: none; font-size: 0.8125rem; color: var(--muted); }
+  @media (max-width: 760px) { .swipe { display: block; } }
+
+  .group rect { fill: none; stroke: var(--rule); stroke-dasharray: 4 4; }
+  .group text { font: 500 11px var(--mono); fill: var(--muted); }
+
+  .edge path { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+  .edge.dashed path { stroke-dasharray: 4 3; }
+  .edge text { font: 11px var(--mono); fill: var(--muted); }
+  .edge .tag { fill: var(--panel); }
+  .head { fill: var(--muted); }
+
+  .node rect { fill: var(--bg); stroke: color-mix(in oklab, var(--ink) 40%, transparent); stroke-width: 1; }
+  .node.model rect { stroke: var(--accent); stroke-width: 1.4; }
+  .node.external rect { stroke-dasharray: 4 3; }
+  .node .lid { stroke: color-mix(in oklab, var(--ink) 40%, transparent); }
+  .node .label { font-size: 13px; font-weight: 600; fill: var(--ink); }
+  .node .detail { font: 10.5px var(--mono); fill: var(--muted); }
+
+  .text-version { font-size: 0.875rem; color: var(--muted); }
+  .text-version summary { cursor: pointer; width: fit-content; }
+  .text-version p, .text-version ul { margin-top: 0.5rem; }
+  .text-version ul { padding-left: 1.2rem; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; font-size: 0.8125rem; color: var(--muted); }
+  .legend li { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .key { width: 18px; height: 11px; border: 1px solid color-mix(in oklab, var(--ink) 40%, transparent); border-radius: 2px; }
+  .key.model { border-color: var(--accent); }
+  .key.store { border-top-width: 3px; }
+  .key.actor { border-radius: 6px; }
+  .key.external { border-style: dashed; }
+  /* Live layer */
+  .tour { display: grid; gap: 0.75rem; }
+  .tour[hidden] { display: none; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; }
+  .tour button {
+    font: 500 0.875rem var(--sans); color: var(--ink); background: none; cursor: pointer;
+    border: 1px solid var(--rule-strong); border-radius: 999px; padding: 0.35rem 0.85rem; transition: background 0.2s, color 0.2s;
+  }
+  .tour button:hover { background: var(--ink); color: var(--bg); }
+  .tour .play { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .tour .play .icon { font-size: 0.7rem; color: var(--accent); }
+  .tour .play:hover .icon { color: inherit; }
+  .tour .play.is-playing .icon { display: none; }
+  .tour .step { padding: 0.35rem 0.65rem; border-color: var(--rule); }
+  .tour .count { font: 0.75rem var(--mono); color: var(--muted); min-width: 3ch; }
+  .trace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); border: 1px solid var(--rule); }
+  .trace > * { padding: 0.75rem 0.9rem; }
+  .input { display: grid; gap: 0.3rem; border-right: 1px solid var(--rule); }
+  .input q { font: 0.875rem var(--mono); color: var(--ink); quotes: '“' '”'; }
+  .key-label { font: 500 0.6875rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+  .now { display: grid; gap: 0.3rem; align-content: start; min-height: 4.4rem; }
+  .now .title { font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
+  .now .data { font: 0.8125rem var(--mono); color: var(--muted); }
+  .now .data::before { content: '→ '; color: var(--accent); }
+  .now .data[hidden] { display: none; }
+  @media (max-width: 640px) {
+    .trace { grid-template-columns: 1fr; }
+    .input { border-right: 0; border-bottom: 1px solid var(--rule); }
+  }
+
+  .token { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  svg.is-tracing .token { opacity: 1; }
+  .token .dot { fill: var(--accent); }
+  .token .halo { fill: var(--accent); opacity: 0.25; animation: halo 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes halo { from { transform: scale(0.6); opacity: 0.45; } to { transform: scale(1.5); opacity: 0; } }
+  .edge .flow { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 3 15; stroke-linecap: round; opacity: 0.55; animation: flow 1.4s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -18; } }
+  .node, .edge, .group { transition: opacity 0.35s var(--ease); }
+  .node { cursor: default; }
+  svg.is-focus .node:not(.on) { opacity: 0.22; }
+  svg.is-focus .edge:not(.on) { opacity: 0.12; }
+  svg.is-focus .group { opacity: 0.5; }
+  svg.is-focus .edge.on .flow { opacity: 1; }
+  svg.is-focus .node.on rect { stroke: var(--accent); }
+  .text-version ol { margin-top: 0.5rem; padding-left: 1.2rem; }
+  @media (prefers-reduced-motion: reduce) { .edge .flow, .token .halo { animation: none; } .edge .flow { opacity: 0; } }
+</style>
