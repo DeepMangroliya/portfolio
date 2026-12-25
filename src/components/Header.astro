@@ -19,8 +19,30 @@ const isCurrent = (href: string) => href !== '/#contact' && path.startsWith(href
         ))}
       </ul>
     </nav>
+    <button type="button" class="theme" aria-label="Switch to light theme" title="Switch theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+    </button>
   </div>
 </header>
+
+<script>
+  // Follows the system setting until the visitor picks a theme; the choice is kept for later visits.
+  const root = document.documentElement;
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const button = document.querySelector<HTMLButtonElement>('.theme')!;
+  const current = () => (root.dataset.theme ?? (system.matches ? 'dark' : 'light')) as 'light' | 'dark';
+  const label = () => button.setAttribute('aria-label', `Switch to ${current() === 'dark' ? 'light' : 'dark'} theme`);
+
+  button.addEventListener('click', () => {
+    const next = current() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch {}
+    label();
+  });
+  system.addEventListener('change', label);
+  label();
+</script>
 
 <style>
   .header {
@@ -29,7 +51,23 @@ const isCurrent = (href: string) => href !== '/#contact' && path.startsWith(href
     border-bottom: 1px solid transparent;
     view-transition-name: header;
   }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+  .bar { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
+  .name { margin-right: auto; }
+  .theme {
+    display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-right: -0.5rem;
+    border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: color 0.2s, background 0.2s;
+  }
+  .theme:hover { color: var(--ink); background: var(--panel); }
+  .theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme svg { grid-area: 1 / 1; width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  /* Show the icon of the theme a click switches to. */
+  .sun { display: none; }
+  :global(:root[data-theme='dark']) .sun { display: block; }
+  :global(:root[data-theme='dark']) .moon { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .sun { display: block; }
+    :global(:root:not([data-theme='light'])) .moon { display: none; }
+  }
   .name { font-weight: 650; letter-spacing: -0.015em; text-decoration: none; white-space: nowrap; }
   ul { display: flex; gap: clamp(0.9rem, 0.4rem + 1.6vw, 2rem); margin: 0; }
   nav a { display: inline-block; padding-block: 0.6rem; text-decoration: none; color: var(--muted); font-size: 0.9688rem; position: relative; transition: color 0.2s; }
@@ -42,7 +80,7 @@ const isCurrent = (href: string) => href !== '/#contact' && path.startsWith(href
   nav a:hover::after, nav a[aria-current='page']::after { transform: scaleX(1); }
   @media (max-width: 480px) {
     .bar { flex-wrap: wrap; row-gap: 0; padding-block: 0.4rem; }
-    nav { width: 100%; }
+    nav { width: 100%; order: 3; }
     ul { justify-content: space-between; }
   }
 </style>
