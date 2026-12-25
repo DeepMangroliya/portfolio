@@ -24,12 +24,13 @@ export interface Role {
   highlights?: string[];
 }
 
-/** Home page figures, all from the ask-your-data assistant so they read as one story. */
-export const headlineMetrics: Metric[] = [
-  { value: '~$440K', label: 'saved per year' },
-  { value: '4.8s', label: 'typical answer, question to live data' },
-  { value: '11.3s', label: '95% of answers arrive within' },
-];
+/** The home page's one figure, told as a sentence so it needs no other context. Answer times live on Work. */
+export const headlineImpact = {
+  value: '~$440K',
+  unit: 'a year saved',
+  text: 'by letting dispatch, operations and finance ask company data in their own language, with answers in seconds instead of an analyst queue.',
+  href: '/work/#nl2sql',
+};
 
 export const roles: Role[] = [
   {
