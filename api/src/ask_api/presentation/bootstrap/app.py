@@ -20,18 +20,21 @@ from ask_api.shared.settings import AskSettings
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: AskSettings = app.state.settings
-    data = build_data_access(settings, app.state.ai_binding)
+    data = build_data_access(settings, app.state.ai_binding, app.state.limit_binding)
     app.state.resources = AppResources(settings, data, build_agent_services(settings, data))
     yield
     await data.close()
 
 
-def create_app(settings: AskSettings | None = None, ai_binding: Any = None) -> FastAPI:
-    """Create the app; ``ai_binding`` is the Workers AI binding when running on Cloudflare."""
+def create_app(
+    settings: AskSettings | None = None, ai_binding: Any = None, limit_binding: Any = None
+) -> FastAPI:
+    """Create the app; on Cloudflare the two bindings are Workers AI and the per-visitor rate limit."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     app = FastAPI(title="Ask API", lifespan=_lifespan)
     app.state.settings = settings or AskSettings()
     app.state.ai_binding = ai_binding
+    app.state.limit_binding = limit_binding
     app.add_middleware(
         CORSMiddleware,
         allow_origins=app.state.settings.cors_origins,
