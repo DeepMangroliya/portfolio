@@ -2,7 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import Section from '../../components/Section.astro';
 import Ledger from '../../components/Ledger.astro';
-import Diagram from '../../components/Diagram.astro';
+import Blueprint from '../../components/Blueprint.astro';
+import { blueprints } from '../../data/blueprints';
 import { projects, type Project } from '../../data/projects';
 
 export function getStaticPaths() {
@@ -13,6 +14,8 @@ export function getStaticPaths() {
 }
 interface Props { project: Project; next: Project }
 const { project: p, next } = Astro.props;
+// Bump when a video file changes so browsers fetch the new one instead of a cached copy.
+const VIDEO_VERSION = '5';
 ---
 <Base title={p.name} description={p.summary} type="article">
   <article>
@@ -36,6 +39,17 @@ const { project: p, next } = Astro.props;
       {p.resultsNote && <p class="note">{p.resultsNote}</p>}
     </div>
 
+    {p.video && (
+      <Section label="Watch" id="watch">
+        <figure class="video">
+          <video controls playsinline preload="none" poster={`/videos/${p.slug}.jpg?v=${VIDEO_VERSION}`} aria-describedby="video-note" width="1600" height="900">
+            <source src={`/videos/${p.slug}.mp4?v=${VIDEO_VERSION}`} type="video/mp4" />
+          </video>
+          <figcaption id="video-note">{p.video.description}</figcaption>
+        </figure>
+      </Section>
+    )}
+
     <Section label="Problem" id="problem">
       <div class="prose">{p.problem.map((t) => <p>{t}</p>)}</div>
     </Section>
@@ -45,7 +59,7 @@ const { project: p, next } = Astro.props;
     </Section>
 
     <Section label="Architecture" id="architecture">
-      <Diagram {...p.architecture} />
+      <Blueprint slug={p.slug} blueprint={blueprints[p.slug]} />
     </Section>
 
     <Section label="Decisions" id="decisions">
@@ -86,4 +100,7 @@ const { project: p, next } = Astro.props;
   .next a { display: grid; gap: 0.35rem; padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem); text-decoration: none; }
   .next strong { font-size: var(--step-h2); letter-spacing: -0.03em; }
   .next a:hover span[aria-hidden] { color: var(--accent); }
+  .video { display: grid; gap: 0.75rem; }
+  .video video { width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--panel); border: 1px solid var(--rule); }
+  .video figcaption { font-size: 0.875rem; color: var(--muted); max-width: 64ch; }
 </style>

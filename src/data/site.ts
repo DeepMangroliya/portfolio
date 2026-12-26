@@ -8,7 +8,7 @@ export const site = {
   location: 'Toronto, Canada',
   title: 'Deep Mangroliya',
   description:
-    'AI engineer at Charger Logistics. I build AI systems that teams rely on every day, from answering staff questions about company data in many languages to safe, reliable AI agents.',
+    'AI engineer at Charger Logistics. I build AI systems teams rely on daily: multilingual ask-your-data, reliable agents, and the guardrails around them.',
   email: 'mangroliyadeep@gmail.com',
   links: {
     github: 'https://github.com/DeepMangroliya',
