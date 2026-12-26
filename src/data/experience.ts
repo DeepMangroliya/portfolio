@@ -27,8 +27,8 @@ export interface Role {
 /** The home page's one figure, told as a sentence so it needs no other context. Answer times live on Work. */
 export const headlineImpact = {
   value: '~$440K',
-  unit: 'a year saved',
-  text: 'by letting dispatch, operations and finance ask company data in their own language, with answers in seconds instead of an analyst queue.',
+  unit: 'saved a year at Charger Logistics',
+  text: 'Dispatch, operations and finance ask questions in any language and get answers from live company data in seconds, instead of waiting on an analyst.',
   href: '/work/#nl2sql',
 };
 
@@ -45,7 +45,7 @@ export const roles: Role[] = [
       {
         id: 'nl2sql',
         title: 'Ask-your-data assistant (NL2SQL)',
-        tagline: 'Staff ask in their own language; answers come from live company data.',
+        tagline: 'Staff ask in any language; answers come from live company data.',
         summary:
           'Dispatch, operations and finance ask questions in English or other languages and get answers from live data, with no analyst queue and no SQL.',
         built: [
